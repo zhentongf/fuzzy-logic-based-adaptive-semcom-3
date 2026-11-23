@@ -1,0 +1,67 @@
+\documentclass[lettersize,journal]{IEEEtran}
+
+\title{Fuzzy-Logic-Based Adaptive Image Transmission with DeepJSCC}
+\author{Author Name(s)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We propose an adaptive image transmission scheme that selects between direct transmission of image samples and semantic transmission using deep joint source--channel coding. A fuzzy controller uses signal-to-noise ratio, link distance, and available bandwidth to select a mode. In simulations, the adaptive scheme shows a gradual shift in mode usage across link conditions and reduces average bandwidth utilization relative to always-direct transmission while maintaining reconstruction quality as measured by peak signal-to-noise ratio.
+\end{abstract}
+% To expand: Add the measured bandwidth-utilization reduction and the
+% corresponding PSNR in dB for a specified test scenario.
+
+\begin{IEEEkeywords}
+Adaptive transmission, deep joint source--channel coding, fuzzy logic, image transmission, semantic communication.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{I}{mage} transmission over vehicular wireless links must accommodate changing channel conditions and resource availability. This work proposes fuzzy mode selection to balance reconstruction quality and the number of transmitted values.
+% To expand: Explain when each mode is useful and state the contributions:
+% the adaptive controller and its evaluation against two fixed-mode baselines.
+
+\section{Related Work}
+Cover deep joint source--channel coding (DeepJSCC) for image reconstruction, channel- and rate-adaptive DeepJSCC, and fuzzy link adaptation.
+% To expand: Cite foundational and closely related studies. Compare what
+% their methods adapt with this work's selection between transmission modes.
+
+\section{System Model}
+Describe direct transmission of RGB samples and DeepJSCC transmission of learned features through a simulated wireless channel with distance-dependent path loss and Nakagami fading.
+% To expand: Add a block diagram and channel equation. Document the noise,
+% power normalization, and path-loss parameterization for both modes.
+
+\section{Proposed Adaptive Transmission Scheme}
+A Mamdani fuzzy controller maps signal-to-noise ratio, link distance, and available bandwidth to a score. A threshold selects one transmission mode for each link condition.
+% To expand: Show the input normalization, membership functions, rule table,
+% and threshold. Explain how the threshold was selected.
+
+\section{Experimental Setup}
+Compare adaptive, always-direct, and always-semantic transmission on CIFAR-10 under the same input link conditions. Report peak signal-to-noise ratio (PSNR) and bandwidth utilization, defined here as transmitted real-valued samples or features divided by the original RGB sample count.
+% To expand: Document the training and test settings, channel parameters,
+% sample counts, and random seeds. Define how PSNR is averaged and justify
+% an application-relevant PSNR target if one is used.
+
+\section{Results and Discussion}
+\subsection{Transition Between Transmission Modes}
+Describe how the share of transmissions assigned to each mode changes across link conditions. The controller makes a discrete choice for each link condition.
+% To expand: Plot the semantic-mode share by signal-to-noise ratio or
+% distance, with bandwidth ranges identified, to show the gradual shift.
+
+\subsection{Bandwidth Utilization and Reconstruction Quality}
+Present the reduction in average bandwidth utilization relative to always-direct transmission alongside the achieved PSNR. Include the always-semantic baseline to show the quality and utilization trade-off across all three schemes.
+% To expand: Add a baseline comparison table and quantify the percentage
+% reduction and PSNR difference in dB. Report how often each scheme meets
+% the chosen quality target and identify conditions where it falls short.
+
+\section{Conclusion}
+Summarize how fuzzy mode selection changes the mix of transmission modes and the measured trade-off between bandwidth utilization and reconstruction quality.
+% To expand: Restate the headline numbers and identify one follow-up
+% experiment, such as testing the controller on another mobility trace.
+
+% References: Add verified sources in a .bib file, cite them in the text,
+% and enable the following commands when the bibliography is ready.
+% \bibliographystyle{IEEEtran}
+% \bibliography{references}
+
+\end{document}

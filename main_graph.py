@@ -6,6 +6,7 @@ import yaml
 
 from eval_plotting import plot_evaluation_csv
 from eval_plotting_2 import plot_distance_by_snr_csv
+from eval_plotting_bar_graph import plot_adaptive_means_bar_graph
 from fuzzy_plotting import plot_fuzzy_visualizations
 
 
@@ -25,6 +26,7 @@ def main() -> None:
     plot_fuzzy_visualizations(config)
     plot_evaluation_csv(config)
     plot_distance_by_snr_csv(config)
+    plot_adaptive_means_bar_graph(config)
 
 
 if __name__ == "__main__":

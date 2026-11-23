@@ -62,12 +62,16 @@ SCORE_MFS: dict[str, Callable[[float | np.ndarray], np.ndarray]] = {
 # Rules that share the same output term are combined with max.
 # ---------------------------------------------------------------
 RULES = [
-    # IF snr is low OR distance is far OR bandwidth is low THEN score is low
-    ("OR", [("snr", "low"), ("distance", "far"), ("bandwidth", "low")], "low"),
+    # IF snr is low AND distance is far AND bandwidth is low THEN score is low
+    ("AND", [("snr", "low"), ("distance", "far"), ("bandwidth", "low")], "low"),
+    # IF snr is low OR distance is medium OR bandwidth is medium THEN score is low
+    ("OR", [("snr", "low"), ("distance", "medium"), ("bandwidth", "medium")], "low"),
     # IF snr is medium THEN score is medium
-    ("OR", [("snr", "medium")], "medium"),
-    # IF snr is high OR distance is near OR bandwidth is high THEN score is high
-    ("OR", [("snr", "high"), ("distance", "near"), ("bandwidth", "high")], "high"),
+    ("AND", [("snr", "medium")], "medium"),
+    # IF snr is high OR distance is medium OR bandwidth is medium THEN score is high
+    ("OR", [("snr", "high"), ("distance", "medium"), ("bandwidth", "medium")], "high"),
+    # IF snr is high AND distance is near AND bandwidth is high THEN score is high
+    ("AND", [("snr", "high"), ("distance", "near"), ("bandwidth", "high")], "high"),
 ]
 
 

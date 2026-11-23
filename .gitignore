@@ -7,3 +7,6 @@ data/cifar-10-python.tar.gz
 .python-version
 uv.lock
 pyproject.toml
+*.log
+*.aux
+*.synctex.gz

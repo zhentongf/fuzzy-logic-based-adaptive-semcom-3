@@ -37,3 +37,8 @@ eval_plot:
   enabled: true
   directory: graphs
   eval_results: outputs/adaptive_evaluation_20261109_222926.csv
+  bar_results:
+    c4: outputs/adaptive_evaluation_c4_20261117_020205.csv
+    c8: outputs/adaptive_evaluation_c8_20261117_020205.csv
+    c12: outputs/adaptive_evaluation_c12_20261117_020205.csv
+    c16: outputs/adaptive_evaluation_c16_20261117_020205.csv
