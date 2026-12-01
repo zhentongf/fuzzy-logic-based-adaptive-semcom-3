@@ -1,7 +1,7 @@
 """Create binned PSNR comparison plots from an evaluation CSV."""
 from __future__ import annotations
 
-from datetime import datetime
+from collections.abc import Iterator
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -103,27 +103,38 @@ def draw_binned_modes(
     ax.legend(fontsize=8, title=f"{int(CONFIDENCE_LEVEL * 100)}% CI shaded", title_fontsize=7)
 
 
-def plot_evaluation_csv(config: dict) -> Path:
-    """Save PSNR-vs-SNR, distance, and bandwidth binned comparison plots."""
+def evaluation_inputs(plot_cfg: dict) -> Iterator[tuple[str, pd.DataFrame]]:
+    """Yield the file stem and validated results for each configured CSV."""
+    for filename in plot_cfg.get("bar_results", {}).values():
+        csv_path = Path(filename)
+        if not csv_path.is_file():
+            raise FileNotFoundError(f"Evaluation CSV not found: {csv_path}")
+        results = pd.read_csv(csv_path)
+        _validate_results(results)
+        yield csv_path.stem, results
+
+
+def plot_evaluation_csv(config: dict) -> list[Path]:
+    """Save one PSNR comparison figure per configured evaluation CSV."""
     plot_cfg = config["eval_plot"]
     if not plot_cfg.get("enabled", False):
         print("Plotting is disabled by eval_plot.enabled.")
-        return Path()
-    csv_path = Path(plot_cfg["eval_results"])
-    if not csv_path.exists():
-        raise FileNotFoundError(f"Evaluation CSV not found: {csv_path}")
-    results = pd.read_csv(csv_path)
-    _validate_results(results)
+        return []
+    output_dir = Path(plot_cfg.get("directory", "graphs"))
+    output_dir.mkdir(parents=True, exist_ok=True)
+    return [
+        _save_evaluation_figure(results, output_dir / f"adaptive_psnr_curves_{input_file}.png")
+        for input_file, results in evaluation_inputs(plot_cfg)
+    ]
 
+
+def _save_evaluation_figure(results: pd.DataFrame, image_path: Path) -> Path:
     figure, axes = plt.subplots(1, 3, figsize=(16, 4.5), constrained_layout=True)
     draw_binned_modes(axes[0], results, "snr_db", list(range(0, 21, 2)), "PSNR vs SNR", "SNR (dB)")
     draw_binned_modes(axes[1], results, "distance_m", list(range(0, 401, 40)),
                       "PSNR vs Distance", "Distance (m)")
     draw_binned_modes(axes[2], results, "bandwidth_bps", [10, *range(100, 1001, 100)],
                       "PSNR vs Bandwidth", "Bandwidth (bps)")
-    output_dir = Path(plot_cfg.get("directory", "graphs"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    image_path = output_dir / f"adaptive_psnr_curves_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
     figure.savefig(image_path, dpi=300, bbox_inches="tight")
     plt.close(figure)
     print(f"Saved graph: {image_path}")

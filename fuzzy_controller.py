@@ -62,16 +62,35 @@ SCORE_MFS: dict[str, Callable[[float | np.ndarray], np.ndarray]] = {
 # Rules that share the same output term are combined with max.
 # ---------------------------------------------------------------
 RULES = [
-    # IF snr is low AND distance is far AND bandwidth is low THEN score is low
     ("AND", [("snr", "low"), ("distance", "far"), ("bandwidth", "low")], "low"),
-    # IF snr is low OR distance is medium OR bandwidth is medium THEN score is low
-    ("OR", [("snr", "low"), ("distance", "medium"), ("bandwidth", "medium")], "low"),
-    # IF snr is medium THEN score is medium
-    ("AND", [("snr", "medium")], "medium"),
-    # IF snr is high OR distance is medium OR bandwidth is medium THEN score is high
-    ("OR", [("snr", "high"), ("distance", "medium"), ("bandwidth", "medium")], "high"),
-    # IF snr is high AND distance is near AND bandwidth is high THEN score is high
-    ("AND", [("snr", "high"), ("distance", "near"), ("bandwidth", "high")], "high"),
+	("AND", [("snr", "low"), ("distance", "far"), ("bandwidth", "medium")], "low"),
+	("AND", [("snr", "low"), ("distance", "far"), ("bandwidth", "high")], "medium"),
+	("AND", [("snr", "low"), ("distance", "medium"), ("bandwidth", "low")], "low"),
+    ("AND", [("snr", "low"), ("distance", "medium"), ("bandwidth", "medium")], "low"),
+	("AND", [("snr", "low"), ("distance", "medium"), ("bandwidth", "high")], "medium"),
+    ("AND", [("snr", "low"), ("distance", "near"), ("bandwidth", "low")], "medium"),
+	("AND", [("snr", "low"), ("distance", "near"), ("bandwidth", "medium")], "medium"),
+	("AND", [("snr", "low"), ("distance", "near"), ("bandwidth", "high")], "medium"),
+	
+    ("AND", [("snr", "medium"), ("distance", "far"), ("bandwidth", "low")], "low"),
+	("AND", [("snr", "medium"), ("distance", "far"), ("bandwidth", "medium")], "low"),
+	("AND", [("snr", "medium"), ("distance", "far"), ("bandwidth", "high")], "medium"),
+	("AND", [("snr", "medium"), ("distance", "medium"), ("bandwidth", "low")], "low"),
+    ("AND", [("snr", "medium"), ("distance", "medium"), ("bandwidth", "medium")], "medium"),
+	("AND", [("snr", "medium"), ("distance", "medium"), ("bandwidth", "high")], "high"),
+    ("AND", [("snr", "medium"), ("distance", "near"), ("bandwidth", "low")], "medium"),
+	("AND", [("snr", "medium"), ("distance", "near"), ("bandwidth", "medium")], "high"),
+	("AND", [("snr", "medium"), ("distance", "near"), ("bandwidth", "high")], "high"),
+	
+    ("AND", [("snr", "high"), ("distance", "far"), ("bandwidth", "low")], "medium"),
+	("AND", [("snr", "high"), ("distance", "far"), ("bandwidth", "medium")], "medium"),
+	("AND", [("snr", "high"), ("distance", "far"), ("bandwidth", "high")], "medium"),
+	("AND", [("snr", "high"), ("distance", "medium"), ("bandwidth", "low")], "medium"),
+    ("AND", [("snr", "high"), ("distance", "medium"), ("bandwidth", "medium")], "high"),
+	("AND", [("snr", "high"), ("distance", "medium"), ("bandwidth", "high")], "high"),
+    ("AND", [("snr", "high"), ("distance", "near"), ("bandwidth", "low")], "medium"),
+	("AND", [("snr", "high"), ("distance", "near"), ("bandwidth", "medium")], "high"),
+	("AND", [("snr", "high"), ("distance", "near"), ("bandwidth", "high")], "high")
 ]
 
 
