@@ -1,6 +1,6 @@
 # 基于模糊逻辑的自适应车联网语义通信实验
 
-该项目实现两种公平对比的传输方式：Deep-JSCC 语义传输（卷积编码器—信道—解码器）与原始 CIFAR-10 图像直接传输。两种方式均经过相同的距离路径损耗和 Nakagami-m 平坦衰落信道。
+该项目实现两种公平对比的传输方式：Deep-JSCC 语义传输（卷积编码器—信道—解码器）与原始图像直接传输。两种方式均经过相同的距离路径损耗和 Nakagami-m 平坦衰落信道。
 
 ## 实验逻辑
 
@@ -24,7 +24,7 @@ python main.py --config config.example.yaml --generate-csv
 python main.py --config config.example.yaml
 ```
 
-训练始终使用完整 CIFAR-10 训练集，并按 `train.dynamic_snr_db` 每个 epoch 更换一次 SNR、循环使用；评估使用 CIFAR-10 测试集前 `eval_samples` 张图像。每一行条件 CSV 代表一个独立链路状态，并在该状态下传输全部 `eval_samples` 张图像，保存平均 MSE 与平均 PSNR。结果同时包含 `adaptive`、`all_direct`（全部直接传输）与 `all_semantic`（全部语义传输）三种 `transmission_mode`。首次运行时 `torchvision` 会下载 CIFAR-10。训练日志保存为带时间戳的 `outputs/train_log_*.csv`，评估结果保存为带时间戳的 `outputs/adaptive_evaluation_*.csv`。
+训练始终使用完整 CIFAR-10 训练集，并按 `train.dynamic_snr_db` 每个 epoch 更换一次 SNR、循环使用；评估使用 SVHN 测试集前 `eval_samples` 张图像。每一行条件 CSV 代表一个独立链路状态，并在该状态下传输全部 `eval_samples` 张图像，保存平均 MSE 与平均 PSNR。结果同时包含 `adaptive`、`all_direct`（全部直接传输）与 `all_semantic`（全部语义传输）三种 `transmission_mode`。首次评估时 `torchvision` 会将 SVHN 测试集下载到 `data.root`。训练日志保存为带时间戳的 `outputs/train_log_*.csv`，评估结果保存为带时间戳的 `outputs/adaptive_evaluation_*.csv`。
 
 绘图与训练/评估分离。将目标评估 CSV 列在 `eval_plot.bar_results` 中，然后运行 `main_graph.py`。每个 CSV 都会生成一张 PSNR 三联图和一张按 SNR 区间划分的 PSNR 距离图，图片名包含对应的 CSV 文件名（不含扩展名）。
 

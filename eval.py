@@ -80,12 +80,15 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
     set_seed(int(config["run"]["seed"]))
     device = get_device(config["run"].get("device", "auto"))
     data_cfg, model_cfg, channel_cfg = config["data"], config["model"], config["channel"]
+    max_bandwidth_snr_penalty_db = float(channel_cfg.get("max_bandwidth_snr_penalty_db", 1.0))
+    if not np.isfinite(max_bandwidth_snr_penalty_db) or max_bandwidth_snr_penalty_db < 0.0:
+        raise ValueError("channel.max_bandwidth_snr_penalty_db must be finite and non-negative.")
     conditions = pd.read_csv(data_cfg["eval_csv"])
     required = {"snr_db", "distance_m", "bandwidth_bps"}
     if not required.issubset(conditions.columns):
         raise ValueError(f"CSV must contain columns {sorted(required)}; got {list(conditions.columns)}")
     limit = int(data_cfg.get("eval_samples", 100))
-    test_set = datasets.CIFAR10(data_cfg["root"], train=False, download=True, transform=transforms.ToTensor())
+    test_set = datasets.SVHN(data_cfg["root"], split="test", download=True, transform=transforms.ToTensor())
     images, _ = next(iter(DataLoader(Subset(test_set, range(limit)), batch_size=limit, shuffle=False)))
     images = images.to(device)
 
@@ -145,6 +148,11 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
             for index, condition in enumerate(conditions.to_dict("records")):
                 decision = controller.decide(float(condition["snr_db"]), float(condition["distance_m"]),
                                              float(condition["bandwidth_bps"]))
+                # Model lower available bitrates with a bounded SNR penalty.
+                bandwidth_snr_penalty_db = max_bandwidth_snr_penalty_db * (
+                    1.0 - float(decision["bandwidth_normalized"])
+                )
+                channel_snr_db = float(condition["snr_db"]) - bandwidth_snr_penalty_db
                 for transmission_mode in transmission_modes:
                     method = (decision["method"] if transmission_mode == "adaptive"
                               else "direct" if transmission_mode == "all_direct" else "semantic")
@@ -152,7 +160,7 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                         semantic_exponents if method == "semantic" else direct_exponents,
                         float(condition["distance_m"]),
                     )
-                    channel = NakagamiChannel(float(condition["snr_db"]), channel_cfg["nakagami_m"],
+                    channel = NakagamiChannel(channel_snr_db, channel_cfg["nakagami_m"],
                                               path_loss_exponent,
                                               channel_cfg["reference_distance_m"]).to(device)
                     if method == "semantic":
@@ -169,6 +177,8 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                            "bandwidth_utilization": bandwidth_utilization,
                            "distance_band": distance_band,
                            "path_loss_exponent": path_loss_exponent,
+                           "bandwidth_snr_penalty_db": bandwidth_snr_penalty_db,
+                           "channel_snr_db": channel_snr_db,
                            "effective_snr_db": channel.effective_snr_db(float(condition["distance_m"])),
                            "transmitted_images": limit, "mean_mse": image_mse.mean().item(),
                            "mean_psnr_db": image_psnr.mean().item()}

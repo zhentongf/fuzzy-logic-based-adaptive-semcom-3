@@ -101,8 +101,8 @@ def plot_fuzzy_score_grid(config: dict) -> Path:
 
     axes[0].set_ylabel("Normalized distance")
     fig.suptitle("Fuzzy Scores for Normalized Link Conditions", fontsize=16)
-    colorbar = fig.colorbar(last_image, ax=axes, fraction=0.025, pad=0.03)
-    colorbar.set_label("Fuzzy score")
+    # colorbar = fig.colorbar(last_image, ax=axes, fraction=0.025, pad=0.03)
+    # colorbar.set_label("Fuzzy score")
     fig.subplots_adjust(left=0.07, right=0.91, bottom=0.14, top=0.82, wspace=0.18)
     image_path = _output_directory(config) / "fuzzy_score_grids.png"
     fig.savefig(image_path, dpi=300, bbox_inches="tight")

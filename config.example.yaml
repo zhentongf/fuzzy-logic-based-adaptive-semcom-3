@@ -6,9 +6,9 @@ run:
   device: auto                 # auto, cpu, cuda
 
 data:
-  root: data                   # CIFAR-10 is downloaded here on first use
+  root: data                   # CIFAR-10 training files and SVHN evaluation files
   eval_csv: data/sim_conditions_from_sumo.csv
-  eval_samples: 100            # use the first 100 CIFAR-10 test images
+  eval_samples: 100            # use the first 100 SVHN test images
 
 model:
   channel_uses: [4, 8, 12, 16] # train one Deep-JSCC model for each c value
@@ -16,8 +16,8 @@ model:
 
 train:
   snr_db: 10.0                 # fallback only, for legacy configurations
-  dynamic_snr_db: [9, 10, 11, 12]  # one value per epoch, cyclic
-  epochs: 20
+  dynamic_snr_db: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]  # one value per epoch, cyclic
+  epochs: 50
   batch_size: 64
   learning_rate: 0.001
   num_workers: 0
@@ -26,6 +26,7 @@ channel:
   nakagami_m: 2.0
   training_path_loss_exponent: 2.2
   reference_distance_m: 1.0
+  max_bandwidth_snr_penalty_db: 3.0 # evaluation penalty at 10 bps, tapering to zero at 1000 bps
 
 fuzzy:
   semantic_threshold: 0.50     # semantic is selected when quality score is below this threshold
@@ -37,7 +38,7 @@ eval_plot:
   enabled: true
   directory: graphs
   bar_results:
-    c4: outputs/adaptive_evaluation_c4_20261201_093910.csv
-    c8: outputs/adaptive_evaluation_c8_20261201_093910.csv
-    c12: outputs/adaptive_evaluation_c12_20261201_093910.csv
-    c16: outputs/adaptive_evaluation_c16_20261201_093910.csv
+    c4: outputs/adaptive_evaluation_c4_20261207_152910.csv
+    c8: outputs/adaptive_evaluation_c8_20261207_152910.csv
+    c12: outputs/adaptive_evaluation_c12_20261207_152910.csv
+    c16: outputs/adaptive_evaluation_c16_20261207_152910.csv

@@ -52,7 +52,7 @@ def generate_conditions(input_csv: Path, output_csv: Path, seed: int = 2026) -> 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, default=Path("data/sim_car_coordinates_from_sumo.csv"))
+    parser.add_argument("--input", type=Path, default=Path("data/sim_car_coordinates_from_sumo_baotou.csv"))
     parser.add_argument("--output", type=Path, default=Path("data/sim_conditions_from_sumo.csv"))
     parser.add_argument("--seed", type=int, default=2026)
     args = parser.parse_args()
