@@ -26,7 +26,12 @@ channel:
   nakagami_m: 2.0
   training_path_loss_exponent: 2.2
   reference_distance_m: 1.0
-  max_bandwidth_snr_penalty_db: 3.0 # evaluation penalty at 10 bps, tapering to zero at 1000 bps
+  max_bandwidth_snr_penalty_db: 2.0 # evaluation penalty at 10 bps, tapering to zero at 1000 bps
+
+baselines:
+  min_snr_db: 10              # both threshold policies use raw SNR
+  max_distance_m: 200        # multi-threshold requires all three limits for direct
+  min_bandwidth_bps: 500
 
 fuzzy:
   semantic_threshold: 0.50     # semantic is selected when quality score is below this threshold
@@ -38,7 +43,7 @@ eval_plot:
   enabled: true
   directory: graphs
   bar_results:
-    c4: outputs/adaptive_evaluation_c4_20261207_152910.csv
-    c8: outputs/adaptive_evaluation_c8_20261207_152910.csv
-    c12: outputs/adaptive_evaluation_c12_20261207_152910.csv
-    c16: outputs/adaptive_evaluation_c16_20261207_152910.csv
+    c4: outputs/adaptive_evaluation_c4_20261215_014016.csv
+    c8: outputs/adaptive_evaluation_c8_20261215_014016.csv
+    c12: outputs/adaptive_evaluation_c12_20261215_014016.csv
+    c16: outputs/adaptive_evaluation_c16_20261215_014016.csv

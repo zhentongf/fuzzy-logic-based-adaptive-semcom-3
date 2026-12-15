@@ -9,7 +9,7 @@ import pandas as pd
 
 
 METRICS = {
-    "bandwidth_utilization": "Mean bandwidth utilization",
+    "cbr": "Mean Channel Bandwidth Ratio (CBR)",
     "mean_psnr_db": "Mean PSNR (dB)",
 }
 
@@ -23,7 +23,11 @@ def plot_adaptive_means_bar_graph(config: dict) -> Path | None:
 
     means = []
     for csv_path in csv_paths.values():
-        results = pd.read_csv(csv_path, usecols=["transmission_mode", *METRICS])
+        results = pd.read_csv(csv_path, usecols=lambda c: (
+            c in METRICS or c in {"transmission_mode", "bandwidth_utilization"}
+        ))
+        if "cbr" not in results:
+            results.rename(columns={"bandwidth_utilization": "cbr"}, inplace=True)
         adaptive = results.loc[results["transmission_mode"].eq("adaptive"), list(METRICS)]
         if adaptive.empty:
             raise ValueError(f"No adaptive transmission rows in {csv_path}")

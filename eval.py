@@ -115,9 +115,10 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
 
     controller = FuzzyTransmissionController(config["fuzzy"].get("semantic_threshold", 0.5))
     direct_exponents, semantic_exponents = load_path_loss_exponents()
-    # Keep adaptive selection and add fixed baselines for every link condition.
-    # This makes the three transmission strategies directly comparable in one CSV.
-    transmission_modes = ("adaptive", "all_direct", "all_semantic")
+    thresholds = config.get("baselines", {})
+    min_snr = float(thresholds.get("min_snr_db", 10))
+    max_distance = float(thresholds.get("max_distance_m", 200))
+    min_bandwidth = float(thresholds.get("min_bandwidth_bps", 500))
     output_dir = Path(config["output"]["directory"])
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -137,12 +138,13 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
         model.load_state_dict(checkpoint["model_state"])
         model.eval()
 
-        # Bandwidth utilization is the number of transmitted real-valued semantic
+        # Channel Bandwidth Ratio (CBR) is the number of transmitted real-valued semantic
         # features divided by the number of values in the uncompressed RGB image.
         with torch.no_grad():
             encoded_example = model.encoder(images[:1])
-        semantic_bandwidth_utilization = encoded_example.numel() / images[:1].numel()
+        semantic_cbr = encoded_example.numel() / images[:1].numel()
 
+        rng = np.random.default_rng(int(config["run"]["seed"]))
         results: list[dict] = []
         with torch.no_grad():
             for index, condition in enumerate(conditions.to_dict("records")):
@@ -153,9 +155,20 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                     1.0 - float(decision["bandwidth_normalized"])
                 )
                 channel_snr_db = float(condition["snr_db"]) - bandwidth_snr_penalty_db
-                for transmission_mode in transmission_modes:
-                    method = (decision["method"] if transmission_mode == "adaptive"
-                              else "direct" if transmission_mode == "all_direct" else "semantic")
+                good_snr = float(condition["snr_db"]) >= min_snr
+                good_link = (good_snr and float(condition["distance_m"]) <= max_distance
+                             and float(condition["bandwidth_bps"]) >= min_bandwidth)
+                methods = {
+                    "adaptive": decision["method"],
+                    "all_direct": "direct",
+                    "all_semantic": "semantic",
+                    "random_switching": "direct" if rng.random() < 0.5 else "semantic",
+                    "snr_based_switching": "direct" if good_snr else "semantic",
+                    "multi_threshold_switching": "direct" if good_link else "semantic",
+                }
+                # Share the same channel realization across policies choosing the same method.
+                outcomes = {}
+                for method in ("direct", "semantic"):
                     path_loss_exponent, distance_band = path_loss_exponent_for_distance(
                         semantic_exponents if method == "semantic" else direct_exponents,
                         float(condition["distance_m"]),
@@ -165,16 +178,16 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                                               channel_cfg["reference_distance_m"]).to(device)
                     if method == "semantic":
                         received = model(images, channel, float(condition["distance_m"]))
-                        bandwidth_utilization = semantic_bandwidth_utilization
+                        cbr = semantic_cbr
                     else:
                         received = channel(images, float(condition["distance_m"])).clamp(0.0, 1.0)
-                        bandwidth_utilization = 1.0
+                        cbr = 1.0
                     image_mse = (images - received).square().mean(dim=(1, 2, 3))
                     image_psnr = 10.0 * torch.log10(1.0 / image_mse.clamp_min(1e-12))
-                    row = {"sample_id": int(condition.get("sample_id", index)), **condition, **decision,
+                    outcomes[method] = {"sample_id": int(condition.get("sample_id", index)), **condition, **decision,
                            "channel_uses": channel_uses,
-                           "transmission_mode": transmission_mode, "method": method,
-                           "bandwidth_utilization": bandwidth_utilization,
+                           "method": method,
+                           "cbr": cbr,
                            "distance_band": distance_band,
                            "path_loss_exponent": path_loss_exponent,
                            "bandwidth_snr_penalty_db": bandwidth_snr_penalty_db,
@@ -182,15 +195,16 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                            "effective_snr_db": channel.effective_snr_db(float(condition["distance_m"])),
                            "transmitted_images": limit, "mean_mse": image_mse.mean().item(),
                            "mean_psnr_db": image_psnr.mean().item()}
-                    results.append(row)
+                for mode, method in methods.items():
+                    results.append({**outcomes[method], "transmission_mode": mode})
 
         result_frame = pd.DataFrame(results)
         result_path = output_dir / f"adaptive_evaluation_c{channel_uses}_{timestamp}.csv"
         result_frame.to_csv(result_path, index=False, float_format="%.6f")
         evaluated_frames[channel_uses] = result_frame
         print(f"Evaluated channel_uses={channel_uses}: {len(conditions)} link conditions × "
-              f"{len(transmission_modes)} transmission modes × {limit} images.")
-        print(f"Semantic bandwidth utilization: {semantic_bandwidth_utilization:.6f}")
+              f"{result_frame.transmission_mode.nunique()} transmission modes × {limit} images.")
+        print(f"Semantic Channel Bandwidth Ratio (CBR): {semantic_cbr:.6f}")
         print(f"Mean condition PSNR: {result_frame.mean_psnr_db.mean():.4f} dB")
         print(f"Saved per-condition results: {result_path}")
 
