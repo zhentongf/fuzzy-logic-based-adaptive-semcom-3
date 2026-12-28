@@ -11,16 +11,12 @@ from scipy import stats
 
 
 MODE_LABELS = {
-    "multi_threshold_switching": 'Multi-threshold Switching',
-    "snr_based_switching": 'SNR-based Switching',
     "random_switching": 'Random Switching',
     "adaptive": "Adaptive",
     "all_direct": "All direct",
     "all_semantic": "All semantic",
 }
 MODE_COLORS = {
-    "multi_threshold_switching": '#008080',
-    "snr_based_switching": '#ff7f0e',
     "random_switching": '#9467bd',
     "adaptive": "#1f77b4",
     "all_direct": "#2ca02c",
@@ -28,8 +24,6 @@ MODE_COLORS = {
 }
 # 圆圈、方块、五角星
 MODE_MARKERS = {
-    "multi_threshold_switching": 'v',
-    "snr_based_switching": '^',
     "random_switching": 'D',
     "adaptive": "o",
     "all_direct": "s",
@@ -37,8 +31,6 @@ MODE_MARKERS = {
 }
 # 五角星看起来比其他标记小，适当放大
 MODE_MARKERSIZES = {
-    "multi_threshold_switching": 5,
-    "snr_based_switching": 5,
     "random_switching": 5,
     "adaptive": 5,
     "all_direct": 5,

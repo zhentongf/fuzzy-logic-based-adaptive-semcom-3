@@ -115,10 +115,6 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
 
     controller = FuzzyTransmissionController(config["fuzzy"].get("semantic_threshold", 0.5))
     direct_exponents, semantic_exponents = load_path_loss_exponents()
-    thresholds = config.get("baselines", {})
-    min_snr = float(thresholds.get("min_snr_db", 10))
-    max_distance = float(thresholds.get("max_distance_m", 200))
-    min_bandwidth = float(thresholds.get("min_bandwidth_bps", 500))
     output_dir = Path(config["output"]["directory"])
     output_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -155,16 +151,11 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                     1.0 - float(decision["bandwidth_normalized"])
                 )
                 channel_snr_db = float(condition["snr_db"]) - bandwidth_snr_penalty_db
-                good_snr = float(condition["snr_db"]) >= min_snr
-                good_link = (good_snr and float(condition["distance_m"]) <= max_distance
-                             and float(condition["bandwidth_bps"]) >= min_bandwidth)
                 methods = {
                     "adaptive": decision["method"],
                     "all_direct": "direct",
                     "all_semantic": "semantic",
                     "random_switching": "direct" if rng.random() < 0.5 else "semantic",
-                    "snr_based_switching": "direct" if good_snr else "semantic",
-                    "multi_threshold_switching": "direct" if good_link else "semantic",
                 }
                 # Share the same channel realization across policies choosing the same method.
                 outcomes = {}
