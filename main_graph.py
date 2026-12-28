@@ -7,6 +7,7 @@ import yaml
 from eval_plotting import plot_evaluation_csv
 # from eval_plotting_2 import plot_distance_by_snr_csv
 from eval_plotting_bar_graph import plot_adaptive_means_bar_graph
+from eval_plotting_bar_of_accuracy import plot_accuracy_bars
 from fuzzy_plotting import plot_fuzzy_visualizations
 
 
@@ -27,6 +28,7 @@ def main() -> None:
     plot_evaluation_csv(config)
     # plot_distance_by_snr_csv(config)
     plot_adaptive_means_bar_graph(config)
+    plot_accuracy_bars(config)
 
 
 if __name__ == "__main__":

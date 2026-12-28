@@ -14,6 +14,9 @@ model:
   channel_uses: [4, 8, 12, 16] # train one Deep-JSCC model for each c value
   checkpoint: outputs/checkpoints/deep_jscc.pt
 
+classifier:
+  checkpoint: outputs/checkpoints/classifier_svhn.pt
+
 train:
   snr_db: 10.0                 # fallback only, for legacy configurations
   dynamic_snr_db: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]  # one value per epoch, cyclic
@@ -32,6 +35,10 @@ channel:
 fuzzy:
   semantic_threshold: 0.50     # semantic is selected when quality score is below this threshold
 
+distance_based:
+  midpoint_m: 200.0             # distance where semantic and direct probabilities are both 0.5
+  steepness_per_m: 0.03         # sigmoid steepness k; larger values create a sharper transition
+
 output:
   directory: outputs
 
@@ -39,7 +46,7 @@ eval_plot:
   enabled: true
   directory: graphs
   bar_results:
-    c4: outputs/adaptive_evaluation_c4_20261222_092742.csv
-    c8: outputs/adaptive_evaluation_c8_20261222_092742.csv
-    c12: outputs/adaptive_evaluation_c12_20261222_092742.csv
-    c16: outputs/adaptive_evaluation_c16_20261222_092742.csv
+    c4: outputs/adaptive_evaluation_c4_20261229_004121.csv
+    c8: outputs/adaptive_evaluation_c8_20261229_004121.csv
+    c12: outputs/adaptive_evaluation_c12_20261229_004121.csv
+    c16: outputs/adaptive_evaluation_c16_20261229_004121.csv

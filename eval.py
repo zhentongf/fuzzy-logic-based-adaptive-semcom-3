@@ -13,6 +13,7 @@ from channel import NakagamiChannel
 from fuzzy_controller import FuzzyTransmissionController
 from model import DeepJSCC
 from train import get_device, set_seed
+from train_classifier_svhn import SVHNClassifier
 
 
 DISTANCE_BAND_METERS = 5.0
@@ -75,6 +76,36 @@ def _checkpoint_path(base_checkpoint: Path, channel_uses: int) -> Path:
     )
 
 
+def _load_classifier(checkpoint_path: Path, device: torch.device) -> SVHNClassifier:
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(
+            f"SVHN classifier checkpoint not found: {checkpoint_path}. "
+            "Run train_classifier_svhn.py before evaluation."
+        )
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    classifier = SVHNClassifier().to(device)
+    classifier.load_state_dict(checkpoint["model_state"])
+    classifier.eval()
+    return classifier
+
+
+def distance_based_probabilities(
+    distance_m: float,
+    midpoint_m: float = 100.0,
+    steepness_per_m: float = 0.05,
+) -> tuple[float, float]:
+    """Return direct and semantic probabilities from a distance sigmoid."""
+    values = (distance_m, midpoint_m, steepness_per_m)
+    if not all(np.isfinite(float(value)) for value in values):
+        raise ValueError("Distance-based probability parameters must be finite.")
+    if steepness_per_m < 0.0:
+        raise ValueError("distance_based.steepness_per_m must be non-negative.")
+    # Stable sigmoid evaluation avoids overflow for distances far from midpoint.
+    z = float(steepness_per_m) * (float(distance_m) - float(midpoint_m))
+    p_semantic = float(1.0 / (1.0 + np.exp(-np.clip(z, -700.0, 700.0))))
+    return float(1.0 - p_semantic), p_semantic
+
+
 def evaluate(config: dict) -> dict[int, pd.DataFrame]:
     """Evaluate every configured channel-use model and save one CSV per model."""
     set_seed(int(config["run"]["seed"]))
@@ -91,6 +122,9 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
     test_set = datasets.SVHN(data_cfg["root"], split="test", download=True, transform=transforms.ToTensor())
     images, _ = next(iter(DataLoader(Subset(test_set, range(limit)), batch_size=limit, shuffle=False)))
     images = images.to(device)
+    # SVHN stores the digit zero as label 10 in its raw labels.
+    image_labels = torch.as_tensor(test_set.labels[:limit].copy(), dtype=torch.long, device=device)
+    image_labels[image_labels == 10] = 0
 
     channel_uses_values = model_cfg.get("channel_uses")
     if not isinstance(channel_uses_values, list) or not channel_uses_values:
@@ -114,6 +148,15 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
         )
 
     controller = FuzzyTransmissionController(config["fuzzy"].get("semantic_threshold", 0.5))
+    classifier_cfg = config.get("classifier", {})
+    classifier = _load_classifier(
+        Path(classifier_cfg.get("checkpoint", "outputs/checkpoints/classifier_svhn.pt")), device
+    )
+    distance_cfg = config.get("distance_based", {})
+    distance_midpoint = float(distance_cfg.get("midpoint_m", 100.0))
+    distance_steepness = float(distance_cfg.get("steepness_per_m", 0.05))
+    # Validate settings once before evaluating any link conditions.
+    distance_based_probabilities(distance_midpoint, distance_midpoint, distance_steepness)
     direct_exponents, semantic_exponents = load_path_loss_exponents()
     output_dir = Path(config["output"]["directory"])
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -141,11 +184,15 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
         semantic_cbr = encoded_example.numel() / images[:1].numel()
 
         rng = np.random.default_rng(int(config["run"]["seed"]))
+        distance_rng = np.random.default_rng(int(config["run"]["seed"]) + 1)
         results: list[dict] = []
         with torch.no_grad():
             for index, condition in enumerate(conditions.to_dict("records")):
                 decision = controller.decide(float(condition["snr_db"]), float(condition["distance_m"]),
                                              float(condition["bandwidth_bps"]))
+                p_direct, p_semantic = distance_based_probabilities(
+                    float(condition["distance_m"]), distance_midpoint, distance_steepness
+                )
                 # Model lower available bitrates with a bounded SNR penalty.
                 bandwidth_snr_penalty_db = max_bandwidth_snr_penalty_db * (
                     1.0 - float(decision["bandwidth_normalized"])
@@ -156,6 +203,9 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                     "all_direct": "direct",
                     "all_semantic": "semantic",
                     "random_switching": "direct" if rng.random() < 0.5 else "semantic",
+                    "distance_based_probabilistic": (
+                        "direct" if distance_rng.random() < p_direct else "semantic"
+                    ),
                 }
                 # Share the same channel realization across policies choosing the same method.
                 outcomes = {}
@@ -175,6 +225,8 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                         cbr = 1.0
                     image_mse = (images - received).square().mean(dim=(1, 2, 3))
                     image_psnr = 10.0 * torch.log10(1.0 / image_mse.clamp_min(1e-12))
+                    predicted_labels = classifier(received.clamp(0.0, 1.0)).argmax(dim=1)
+                    classification_accuracy = (predicted_labels == image_labels).float().mean().item()
                     outcomes[method] = {"sample_id": int(condition.get("sample_id", index)), **condition, **decision,
                            "channel_uses": channel_uses,
                            "method": method,
@@ -185,9 +237,14 @@ def evaluate(config: dict) -> dict[int, pd.DataFrame]:
                            "channel_snr_db": channel_snr_db,
                            "effective_snr_db": channel.effective_snr_db(float(condition["distance_m"])),
                            "transmitted_images": limit, "mean_mse": image_mse.mean().item(),
-                           "mean_psnr_db": image_psnr.mean().item()}
+                           "mean_psnr_db": image_psnr.mean().item(),
+                           "classification_accuracy": classification_accuracy}
                 for mode, method in methods.items():
-                    results.append({**outcomes[method], "transmission_mode": mode})
+                    policy_fields = ({
+                        "direct_selection_probability": p_direct,
+                        "semantic_selection_probability": p_semantic,
+                    } if mode == "distance_based_probabilistic" else {})
+                    results.append({**outcomes[method], **policy_fields, "transmission_mode": mode})
 
         result_frame = pd.DataFrame(results)
         result_path = output_dir / f"adaptive_evaluation_c{channel_uses}_{timestamp}.csv"

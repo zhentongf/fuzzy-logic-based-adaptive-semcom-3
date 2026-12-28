@@ -11,12 +11,14 @@ from scipy import stats
 
 
 MODE_LABELS = {
+    "distance_based_probabilistic": "Distance-Based Probabilistic",
     "random_switching": 'Random Switching',
     "adaptive": "Adaptive",
     "all_direct": "All direct",
     "all_semantic": "All semantic",
 }
 MODE_COLORS = {
+    "distance_based_probabilistic": "#ff7f0e",
     "random_switching": '#9467bd',
     "adaptive": "#1f77b4",
     "all_direct": "#2ca02c",
@@ -24,6 +26,7 @@ MODE_COLORS = {
 }
 # 圆圈、方块、五角星
 MODE_MARKERS = {
+    "distance_based_probabilistic": "^",
     "random_switching": 'D',
     "adaptive": "o",
     "all_direct": "s",
@@ -31,6 +34,7 @@ MODE_MARKERS = {
 }
 # 五角星看起来比其他标记小，适当放大
 MODE_MARKERSIZES = {
+    "distance_based_probabilistic": 5,
     "random_switching": 5,
     "adaptive": 5,
     "all_direct": 5,
